@@ -1,29 +1,16 @@
-
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>3D Car Garage</title>
-    <link rel="stylesheet" href="style.css">
-
-    <script type="importmap">
-    {
-        "imports": {
-            "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
-        }
-    }
-    </script>
-</head>
-<body>
-    <div id="garage-info">
-        <h2>3D Car Garage</h2>
-        <p>Single Floor Parking</p>
-    </div>
-
-    <div id="scene-container"></div>
-
-    <script type="module" src="main.js"></script>
-</body>
-</html>
+<!doctype html>
+<html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827"><title>City Drive — 3D Car Garage</title>
+<link rel="stylesheet" href="./style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head><body><main id="app">
+<div id="scene-container"></div>
+<header class="topbar"><div class="brand-mark">CD</div><div class="brand-copy"><strong>CITY DRIVE</strong><span>3D GARAGE SIMULATOR</span></div><div class="topbar-spacer"></div><div class="status-pill"><i></i> SIMULATION ACTIVE</div><button id="camera-btn" class="icon-button" title="Reset camera">⌖</button></header>
+<section class="welcome-card glass"><div class="eyebrow">WELCOME TO THE CITY</div><h1>Your garage.<br><em>Your road.</em></h1><p>Select a vehicle, take the wheel, and explore the neighborhood.</p><div class="welcome-stats"><div><strong id="vehicle-count">5</strong><span>VEHICLES</span></div><div><strong>01</strong><span>GARAGE LEVEL</span></div><div><strong>3D</strong><span>FREE CAMERA</span></div></div></section>
+<section class="vehicle-panel glass"><div class="panel-heading"><div><div class="eyebrow">YOUR COLLECTION</div><h2>Vehicles</h2></div><span class="count-badge" id="vehicle-count-badge">05</span></div><div id="vehicle-list" class="vehicle-list"></div><div class="panel-divider"></div><div class="selected-vehicle"><div class="selected-label">SELECTED VEHICLE</div><strong id="selected-name">No vehicle selected</strong><span id="selected-status">Click a car in the scene or list</span></div><button id="drive-btn" class="primary-button" disabled>▶ START DRIVING</button><button id="exit-btn" class="secondary-button" hidden>Exit vehicle <kbd>E</kbd></button></section>
+<section class="location-tag glass"><b>●</b><div><strong>EL GEISH STREET</strong><small>ALEXANDRIA • EGYPT</small></div></section>
+<section class="drive-hud glass" id="drive-hud" hidden><div class="speed-readout"><strong id="speed-value">0</strong><span>KM/H</span></div><div class="hud-divider"></div><div class="gear-readout"><small>GEAR</small><strong id="gear-value">P</strong></div><div class="hud-message" id="hud-message">Ready to drive</div></section>
+<section class="controls-card glass" id="controls-card"><div class="controls-title">QUICK CONTROLS <button id="minimize-controls">−</button></div><div class="controls-grid"><div class="key-group"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>Drive & steer</span></div><div class="key-group"><kbd>SPACE</kbd><span>Brake</span></div><div class="key-group"><kbd>E</kbd><span>Exit vehicle</span></div><div class="key-group"><kbd>DRAG</kbd><span>Orbit camera</span></div><div class="key-group"><kbd>SCROLL</kbd><span>Zoom in / out</span></div></div><p class="hint">Click a car to select it, then start driving.</p></section>
+<div id="toast" class="toast"></div><div class="loading-screen" id="loading-screen"><div class="loader"></div><strong>BUILDING YOUR CITY</strong><span>Loading garage environment...</span></div>
+</main><script type="module" src="./main.js"></script></body></html>
