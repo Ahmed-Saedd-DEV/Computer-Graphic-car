@@ -1,0 +1,40 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    overflow: hidden;
+    font-family: Arial, sans-serif;
+    background: #151922;
+}
+
+#scene-container {
+    width: 100vw;
+    height: 100vh;
+}
+
+#scene-container canvas {
+    display: block;
+}
+
+#garage-info {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    z-index: 10;
+    color: white;
+    background: rgba(0, 0, 0, 0.65);
+    padding: 15px 22px;
+    border-radius: 10px;
+}
+
+#garage-info h2 {
+    margin-bottom: 6px;
+}
+
+#garage-info p {
+    color: #bbb;
+    font-size: 13px;
+}
