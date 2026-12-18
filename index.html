@@ -12,5 +12,16 @@
 <section class="location-tag glass"><b>●</b><div><strong>EL GEISH STREET</strong><small>ALEXANDRIA • EGYPT</small></div></section>
 <section class="drive-hud glass" id="drive-hud" hidden><div class="speed-readout"><strong id="speed-value">0</strong><span>KM/H</span></div><div class="hud-divider"></div><div class="gear-readout"><small>GEAR</small><strong id="gear-value">P</strong></div><div class="hud-message" id="hud-message">Ready to drive</div></section>
 <section class="controls-card glass" id="controls-card"><div class="controls-title">QUICK CONTROLS <button id="minimize-controls">−</button></div><div class="controls-grid"><div class="key-group"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>Drive & steer</span></div><div class="key-group"><kbd>SPACE</kbd><span>Brake</span></div><div class="key-group"><kbd>E</kbd><span>Exit vehicle</span></div><div class="key-group"><kbd>DRAG</kbd><span>Orbit camera</span></div><div class="key-group"><kbd>SCROLL</kbd><span>Zoom in / out</span></div></div><p class="hint">Click a car to select it, then start driving.</p></section>
+<div id="drive-choice" class="modal-backdrop" hidden>
+  <div class="drive-dialog glass">
+    <div class="eyebrow">CHOOSE YOUR ROUTE</div><h2>Where are you going?</h2>
+    <p>Choose what you want to do before selecting your vehicle.</p>
+    <div class="route-options">
+      <button id="enter-garage" class="route-option"><span>↘</span><strong>ENTER GARAGE</strong><small>Start outside and drive into a parking space.</small></button>
+      <button id="leave-garage" class="route-option"><span>↗</span><strong>EXIT GARAGE</strong><small>Start inside and drive out to the street.</small></button>
+    </div>
+    <button id="cancel-drive-choice" class="cancel-choice">CANCEL</button>
+  </div>
+</div>
 <div id="toast" class="toast"></div><div class="loading-screen" id="loading-screen"><div class="loader"></div><strong>BUILDING YOUR CITY</strong><span>Loading garage environment...</span></div>
 </main><script type="module" src="./main.js"></script></body></html>
