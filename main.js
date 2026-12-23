@@ -81,9 +81,47 @@ renderer.domElement.addEventListener('pointermove',e=>{if(!draggingLook||!drivin
 renderer.domElement.addEventListener('pointerup',()=>draggingLook=false);
 renderer.domElement.addEventListener('pointercancel',()=>draggingLook=false);
 renderer.domElement.addEventListener('lostpointercapture',()=>draggingLook=false);
+// Collision system: solid garage walls/columns and city buildings.
+scene.updateMatrixWorld(true);
+const solidBoxes=[];
+scene.traverse(o=>{
+  if(!o.isMesh)return;
+  if(['back-wall','left-wall','right-wall','column','back-column','building'].includes(o.name)){
+    const box=new THREE.Box3().setFromObject(o);
+    solidBoxes.push({minX:box.min.x,maxX:box.max.x,minZ:box.min.z,maxZ:box.max.z});
+  }
+});
+function blockedAt(x,z,car){
+  // Approximate the vehicle footprint with a conservative rectangle.
+  const rx=1.18,rz=2.12;
+  for(const b of solidBoxes){
+    const nearX=THREE.MathUtils.clamp(x,b.minX,b.maxX);
+    const nearZ=THREE.MathUtils.clamp(z,b.minZ,b.maxZ);
+    const dx=(x-nearX)/rx,dz=(z-nearZ)/rz;
+    if(dx*dx+dz*dz<1)return true;
+  }
+  // People are moving obstacles.
+  for(const p of people){
+    const dx=x-p.position.x,dz=z-p.position.z;
+    if((dx*dx)/(1.65*1.65)+(dz*dz)/(2.35*2.35)<1)return true;
+  }
+  // Parked / other vehicles are solid too.
+  for(const other of cars){
+    if(other===car)continue;
+    const dx=x-other.position.x,dz=z-other.position.z;
+    if((dx*dx)/(2.35*2.35)+(dz*dz)/(3.15*3.15)<1)return true;
+  }
+  return false;
+}
 function drive(dt){if(!driving)return;const d=driving.userData,go=keys.has('w')||keys.has('arrowup'),back=keys.has('s')||keys.has('arrowdown'),left=keys.has('a')||keys.has('arrowleft'),right=keys.has('d')||keys.has('arrowright'),brake=keys.has(' ');if(brake)d.speed*=Math.max(0,1-dt*7.5);else if(go)d.speed=Math.min(12.5,d.speed+10.5*dt);else if(back)d.speed=Math.max(-5.5,d.speed-10.5*dt);else d.speed*=Math.max(0,1-dt*1.4);if(Math.abs(d.speed)<.025)d.speed=0;const steer=(right?1:0)-(left?1:0);if(Math.abs(d.speed)>.15)driving.rotation.y-=steer*dt*1.65*Math.min(1,Math.abs(d.speed)/3);const moveX=Math.sin(driving.rotation.y)*d.speed*dt,moveZ=Math.cos(driving.rotation.y)*d.speed*dt;
 if(phase===0&&driving.position.x>8&&driving.position.x<21&&driving.position.z<11.5&&driving.position.z+moveZ>=11.5&&moveZ>0){d.speed=0;toast('RED LIGHT — wait for green.')}
-driving.position.x+=Math.sin(driving.rotation.y)*d.speed*dt;driving.position.z+=Math.cos(driving.rotation.y)*d.speed*dt;driving.position.x=THREE.MathUtils.clamp(driving.position.x,-46,46);driving.position.z=THREE.MathUtils.clamp(driving.position.z,-19,25);d.wheels.forEach(w=>w.rotation.x+=d.speed*dt*1.9);document.getElementById('speed-value').textContent=Math.round(Math.abs(d.speed)*3.6);document.getElementById('gear-value').textContent=d.speed<-.1?'R':Math.abs(d.speed)<.1?'P':'D';document.getElementById('hud-message').textContent=brake?'Braking':(phase===0&&driving.position.x>8&&driving.position.x<21&&driving.position.z<11.5?'Red light — stop':Math.abs(d.speed)<.1?'Vehicle stopped':'Drive carefully');// Smoothly keep the camera inside the cabin, looking ahead along the car's heading.
+const nextX=THREE.MathUtils.clamp(driving.position.x+moveX,-46,46);
+const nextZ=THREE.MathUtils.clamp(driving.position.z+moveZ,-19,25);
+let hit=false;
+// Resolve each axis separately so the car can slide along a wall.
+if(!blockedAt(nextX,driving.position.z,driving))driving.position.x=nextX;else if(Math.abs(moveX)>.001)hit=true;
+if(!blockedAt(driving.position.x,nextZ,driving))driving.position.z=nextZ;else if(Math.abs(moveZ)>.001)hit=true;
+if(hit){d.speed=0;toast('Obstacle ahead — movement blocked.');}d.wheels.forEach(w=>w.rotation.x+=d.speed*dt*1.9);document.getElementById('speed-value').textContent=Math.round(Math.abs(d.speed)*3.6);document.getElementById('gear-value').textContent=d.speed<-.1?'R':Math.abs(d.speed)<.1?'P':'D';document.getElementById('hud-message').textContent=brake?'Braking':(phase===0&&driving.position.x>8&&driving.position.x<21&&driving.position.z<11.5?'Red light — stop':Math.abs(d.speed)<.1?'Vehicle stopped':'Drive carefully');// Smoothly keep the camera inside the cabin, looking ahead along the car's heading.
 const yaw=driving.rotation.y+lookYaw;
 cameraDesired.copy(driving.localToWorld(new THREE.Vector3(0,1.48,.48)));
 const forward=new THREE.Vector3(Math.sin(yaw),Math.sin(lookPitch),Math.cos(yaw)).normalize();
