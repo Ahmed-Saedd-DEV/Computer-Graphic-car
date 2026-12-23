@@ -34,6 +34,27 @@ specs.forEach(makeCar);
 // City buildings with windows and shop signs.
 function building(x,z,w,d,h,color,name){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);B(g,'building',[w,h,d],[0,h/2,0],new THREE.MeshStandardMaterial({color,roughness:.88}));B(g,'roof-edge',[w+.3,.28,d+.3],[0,h+.12,0],M.trim);const rows=Math.floor(h/2.3),cols=Math.max(2,Math.floor(w/2.3));for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const wx=-w/2+(c+.5)*w/cols,wy=1.2+r*2;if(wy<h-.7){B(g,'window',[.85,.95,.06],[wx,wy,d/2+.04],M.glass,false);B(g,'frame',[.95,1.05,.07],[wx,wy,d/2+.01],M.white,false)}}const sign=new THREE.Mesh(new THREE.PlaneGeometry(Math.min(w-1,7),1),new THREE.MeshBasicMaterial({map:texture(name,'#344b58','#f7d28e')}));sign.position.set(0,Math.min(h-1,5),d/2+.1);g.add(sign)}
 building(-25,0,9,9,11,0xd6b99a,'MARKET');building(-34,14,10,10,15,0xc6d0d1,'CAFE');building(26,-1,10,10,13,0xd1c6b2,'CITY HOTEL');building(37,13,9,9,10,0xb7c8b8,'MINI MART');building(-22,30,13,9,9,0xd5c9b8,'RESIDENCE');building(24,31,14,10,12,0xbfc9d7,'APARTMENTS');
+
+// TAB Software local-brand shop: storefront and a visible furnished interior.
+const tabShop=new THREE.Group();tabShop.position.set(-30,0,-16);scene.add(tabShop);
+const shopWall=new THREE.MeshStandardMaterial({color:0x273b50,roughness:.8});
+const shopAccent=new THREE.MeshStandardMaterial({color:0xe8b85b,metalness:.25,roughness:.4});
+const shopGlass=new THREE.MeshStandardMaterial({color:0x9ed5e5,transparent:true,opacity:.28,roughness:.15,depthWrite:false});
+B(tabShop,'building',[10,.25,8],[0,.13,0],M.concrete);
+B(tabShop,'building',[10,5,.35],[0,2.65,-4],shopWall);
+B(tabShop,'building',[.35,5,8],[-4.82,2.65,0],shopWall);
+B(tabShop,'building',[.35,5,8],[4.82,2.65,0],shopWall);
+B(tabShop,'building',[10,.35,8],[0,5.15,0],M.trim);
+B(tabShop,'shop-window',[3.05,2.65,.1],[-2.65,2.05,4.05],shopGlass);
+B(tabShop,'shop-window',[3.05,2.65,.1],[2.65,2.05,4.05],shopGlass);
+B(tabShop,'shop-door',[1.45,3.15,.12],[0,1.72,4.08],M.darkGlass);
+B(tabShop,'shop-door-handle',[.07,.65,.08],[.48,1.7,4.18],shopAccent);
+B(tabShop,'shop-sign',[8.3,1.15,.2],[0,4.35,4.22],shopAccent);
+const tabSign=new THREE.Mesh(new THREE.PlaneGeometry(7.9,.86),new THREE.MeshBasicMaterial({map:texture('TAB SOFTWARE','#172b46','#f4c16d')}));
+tabSign.position.set(0,4.35,4.34);tabShop.add(tabSign);
+B(tabShop,'shop-counter',[5.8,.95,1.05],[0,.65,-1.25],shopAccent);
+for(const x of [-3.5,3.5]){B(tabShop,'shop-shelf',[1.25,2.1,.55],[x,1.25,-2.8],M.trim);for(let y=.55;y<2;y+=.55)B(tabShop,'shop-shelf-line',[1.3,.07,.62],[x,y,-2.48],shopAccent)}
+const shopGlow=new THREE.PointLight(0xffd99a,18,14);shopGlow.position.set(0,4,-.5);tabShop.add(shopGlow);
 // Street name sign.
 C(scene,.07,.07,3.8,[6.8,1.9,7.1],M.metal);B(scene,'street-sign',[4.8,.85,.14],[6.8,3.45,7.1],M.trim);const street=new THREE.Mesh(new THREE.PlaneGeometry(4.5,.63),new THREE.MeshBasicMaterial({map:texture('EL GEISH STREET','#234c42','#f5f1d8')}));street.position.set(6.8,3.45,7.19);scene.add(street);
 // Trees, streetlights, clouds.
@@ -42,7 +63,7 @@ function lamp(x,z){C(scene,.12,.18,4.8,[x,2.4,z],M.metal,10);B(scene,'lamp-arm',
 function cloud(x,y,z,s=1){const g=new THREE.Group();g.position.set(x,y,z);g.scale.setScalar(s);scene.add(g);for(const [a,b,c,r] of [[0,0,0,1],[-1.1,-.1,0,.75],[.9,.05,.1,.8],[.2,.45,0,.7]]){const o=new THREE.Mesh(new THREE.SphereGeometry(1,14,12),new THREE.MeshStandardMaterial({color:0xffffff}));o.position.set(a,b,c);o.scale.set(r,.55*r,.55*r);g.add(o)}return g}const clouds=[cloud(-25,24,-25,2.4),cloud(5,29,-35,2),cloud(34,25,-20,2.3),cloud(-42,27,10,1.8)];
 // Traffic light changes red / amber / green.
 const signal=new THREE.Group();signal.position.set(15,0,7);scene.add(signal);C(signal,.12,.16,5.2,[0,2.6,0],M.metal,10);B(signal,'traffic-box',[.75,2.15,.55],[0,4,0],M.black);const bulbs=[];[0xe84136,0xf2bd42,0x35c879].forEach((c,i)=>{const o=new THREE.Mesh(new THREE.CircleGeometry(.23,20),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:i===0?1:.2}));o.position.set(0,4.68-i*.68,.29);signal.add(o);bulbs.push(o)});let phase=0,phaseTime=0;
-function person(x,z,color){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);const shirt=new THREE.MeshStandardMaterial({color}),pants=new THREE.MeshStandardMaterial({color:0x34445b}),skin=new THREE.MeshStandardMaterial({color:0xc98f69});C(g,.24,.28,.85,[0,1.05,0],shirt,10);const head=new THREE.Mesh(new THREE.SphereGeometry(.23,12,10),skin);head.position.y=1.62;g.add(head);for(const side of [-1,1]){C(g,.09,.11,.75,[side*.14,.38,0],pants,8);C(g,.075,.09,.7,[side*.34,1.05,0],shirt,8)}g.userData.base=x;g.userData.t=Math.random()*6;return g}const people=[person(10.2,5.8,0xd45b45),person(12,5.8,0x426f9c),person(19.5,20.7,0xe1ae48),person(22,20.7,0x8c6ab0),person(-1,20.7,0xb85d69)];
+function person(x,z,color){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);const shirt=new THREE.MeshStandardMaterial({color,map:texture('TAB','#172b46','#f4c16d')}),pants=new THREE.MeshStandardMaterial({color:0x34445b}),skin=new THREE.MeshStandardMaterial({color:0xc98f69});C(g,.24,.28,.85,[0,1.05,0],shirt,10);const head=new THREE.Mesh(new THREE.SphereGeometry(.23,12,10),skin);head.position.y=1.62;g.add(head);for(const side of [-1,1]){C(g,.09,.11,.75,[side*.14,.38,0],pants,8);C(g,.075,.09,.7,[side*.34,1.05,0],shirt,8)}g.userData.base=x;g.userData.t=Math.random()*6;return g}const people=[person(10.2,5.8,0xd45b45),person(12,5.8,0x426f9c),person(19.5,20.7,0xe1ae48),person(22,20.7,0x8c6ab0),person(-1,20.7,0xb85d69)];
 // Select cars by clicking the 3D model or the vehicle list.
 let selected=null,driving=null,driveIntent=null;const ray=new THREE.Raycaster(),pointer=new THREE.Vector2(),keys=new Set();let toastTimeout;
 function toast(msg){const el=document.getElementById('toast');el.textContent=msg;el.classList.add('show');clearTimeout(toastTimeout);toastTimeout=setTimeout(()=>el.classList.remove('show'),2200)}
