@@ -55,21 +55,40 @@ function chooseDriveIntent(intent){driveIntent=intent;document.getElementById('d
 function startDrive(){if(!selected||driving){if(!selected)toast('Select a vehicle first.');return}driving=selected;driving.userData.speed=0;
   if(driveIntent==='enter'){driving.position.set(-7,0,14.5);driving.rotation.y=Math.PI;toast('Drive forward to enter the garage.')}
   else {driving.position.set(-7,0,3.4);driving.rotation.y=0;toast('Drive forward to exit the garage.')}
+  lookYaw=0;lookPitch=0;draggingLook=false;
+  // Place the camera just behind the windshield, at driver's eye height.
+  cameraPosition.copy(driving.localToWorld(new THREE.Vector3(0,1.48,.48)));
+  camera.position.copy(cameraPosition);
+  const initialTarget=driving.localToWorld(new THREE.Vector3(0,1.48,12));camera.lookAt(initialTarget);
   controls.enabled=false;document.getElementById('hud-message').textContent=driveIntent==='enter'?'Entering garage':'Leaving garage';renderList()}
-function exitDrive(){if(!driving)return;driving.userData.speed=0;driving=null;driveIntent=null;controls.enabled=true;renderList();toast('You exited the vehicle')}
+function exitDrive(){if(!driving)return;driving.userData.speed=0;driving=null;driveIntent=null;draggingLook=false;lookYaw=0;lookPitch=0;controls.enabled=true;camera.position.set(23,21,29);controls.target.set(0,0,2);controls.update();renderList();toast('You exited the vehicle')}
 document.getElementById('drive-btn').onclick=openDriveChoice;
 document.getElementById('enter-garage').onclick=()=>chooseDriveIntent('enter');
 document.getElementById('leave-garage').onclick=()=>chooseDriveIntent('exit');
 document.getElementById('cancel-drive-choice').onclick=()=>{document.getElementById('drive-choice').hidden=true};
 document.getElementById('drive-choice').addEventListener('click',e=>{if(e.target.id==='drive-choice')document.getElementById('drive-choice').hidden=true});
 document.getElementById('exit-btn').onclick=exitDrive;
-document.getElementById('camera-btn').onclick=()=>{camera.position.set(23,21,29);controls.target.set(0,0,2);controls.update()};
+document.getElementById('camera-btn').onclick=()=>{if(driving){lookYaw=0;lookPitch=0;toast('Driver view centered')}else{camera.position.set(23,21,29);controls.target.set(0,0,2);controls.update()}};
 document.getElementById('minimize-controls').onclick=e=>{const card=document.getElementById('controls-card'),hide=card.classList.toggle('collapsed');card.querySelector('.controls-grid').style.display=hide?'none':'grid';card.querySelector('.hint').style.display=hide?'none':'block';e.currentTarget.textContent=hide?'+':'−'};
 window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();if(k==='e'&&driving){exitDrive();return}keys.add(k)});
 window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));window.addEventListener('blur',()=>keys.clear());
-const clock=new THREE.Clock(),offset=new THREE.Vector3();
+const clock=new THREE.Clock();
+// First-person driver camera: automatic follow with optional mouse-look.
+const cameraPosition=new THREE.Vector3(),cameraTarget=new THREE.Vector3(),cameraDesired=new THREE.Vector3(),targetDesired=new THREE.Vector3();
+let lookYaw=0,lookPitch=0,draggingLook=false,lastPointerX=0,lastPointerY=0;
+renderer.domElement.addEventListener('pointerdown',e=>{if(!driving||e.button!==0)return;draggingLook=true;lastPointerX=e.clientX;lastPointerY=e.clientY;renderer.domElement.setPointerCapture?.(e.pointerId)});
+renderer.domElement.addEventListener('pointermove',e=>{if(!draggingLook||!driving)return;const dx=e.clientX-lastPointerX,dy=e.clientY-lastPointerY;lastPointerX=e.clientX;lastPointerY=e.clientY;lookYaw=THREE.MathUtils.clamp(lookYaw-dx*.0035,-1.15,1.15);lookPitch=THREE.MathUtils.clamp(lookPitch-dy*.0025,-.42,.38)});
+renderer.domElement.addEventListener('pointerup',()=>draggingLook=false);
+renderer.domElement.addEventListener('pointercancel',()=>draggingLook=false);
+renderer.domElement.addEventListener('lostpointercapture',()=>draggingLook=false);
 function drive(dt){if(!driving)return;const d=driving.userData,go=keys.has('w')||keys.has('arrowup'),back=keys.has('s')||keys.has('arrowdown'),left=keys.has('a')||keys.has('arrowleft'),right=keys.has('d')||keys.has('arrowright'),brake=keys.has(' ');if(brake)d.speed*=Math.max(0,1-dt*7.5);else if(go)d.speed=Math.min(12.5,d.speed+10.5*dt);else if(back)d.speed=Math.max(-5.5,d.speed-10.5*dt);else d.speed*=Math.max(0,1-dt*1.4);if(Math.abs(d.speed)<.025)d.speed=0;const steer=(right?1:0)-(left?1:0);if(Math.abs(d.speed)>.15)driving.rotation.y-=steer*dt*1.65*Math.min(1,Math.abs(d.speed)/3);const moveX=Math.sin(driving.rotation.y)*d.speed*dt,moveZ=Math.cos(driving.rotation.y)*d.speed*dt;
 if(phase===0&&driving.position.x>8&&driving.position.x<21&&driving.position.z<11.5&&driving.position.z+moveZ>=11.5&&moveZ>0){d.speed=0;toast('RED LIGHT — wait for green.')}
-driving.position.x+=Math.sin(driving.rotation.y)*d.speed*dt;driving.position.z+=Math.cos(driving.rotation.y)*d.speed*dt;driving.position.x=THREE.MathUtils.clamp(driving.position.x,-46,46);driving.position.z=THREE.MathUtils.clamp(driving.position.z,-19,25);d.wheels.forEach(w=>w.rotation.x+=d.speed*dt*1.9);document.getElementById('speed-value').textContent=Math.round(Math.abs(d.speed)*3.6);document.getElementById('gear-value').textContent=d.speed<-.1?'R':Math.abs(d.speed)<.1?'P':'D';document.getElementById('hud-message').textContent=brake?'Braking':(phase===0&&driving.position.x>8&&driving.position.x<21&&driving.position.z<11.5?'Red light — stop':Math.abs(d.speed)<.1?'Vehicle stopped':'Drive carefully');offset.set(0,7.5,-13).applyAxisAngle(new THREE.Vector3(0,1,0),driving.rotation.y);camera.position.lerp(driving.position.clone().add(offset),1-Math.exp(-2.4*dt));controls.target.lerp(driving.position.clone().add(new THREE.Vector3(0,1,0)),1-Math.exp(-4*dt))}
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);drive(dt);phaseTime+=dt;if(phaseTime>(phase===1?2:6)){phaseTime=0;phase=(phase+1)%3}bulbs.forEach((b,i)=>b.material.opacity=i===phase?1:.2);people.forEach((p,i)=>{p.userData.t+=dt*(.8+i*.08);p.position.x=p.userData.base+Math.sin(p.userData.t)*.45;p.rotation.y=Math.sin(p.userData.t)>0?Math.PI/2:-Math.PI/2});clouds.forEach((c,i)=>{c.position.x+=dt*(.15+i*.025);if(c.position.x>55)c.position.x=-55});controls.update();renderer.render(scene,camera)}
+driving.position.x+=Math.sin(driving.rotation.y)*d.speed*dt;driving.position.z+=Math.cos(driving.rotation.y)*d.speed*dt;driving.position.x=THREE.MathUtils.clamp(driving.position.x,-46,46);driving.position.z=THREE.MathUtils.clamp(driving.position.z,-19,25);d.wheels.forEach(w=>w.rotation.x+=d.speed*dt*1.9);document.getElementById('speed-value').textContent=Math.round(Math.abs(d.speed)*3.6);document.getElementById('gear-value').textContent=d.speed<-.1?'R':Math.abs(d.speed)<.1?'P':'D';document.getElementById('hud-message').textContent=brake?'Braking':(phase===0&&driving.position.x>8&&driving.position.x<21&&driving.position.z<11.5?'Red light — stop':Math.abs(d.speed)<.1?'Vehicle stopped':'Drive carefully');// Smoothly keep the camera inside the cabin, looking ahead along the car's heading.
+const yaw=driving.rotation.y+lookYaw;
+cameraDesired.copy(driving.localToWorld(new THREE.Vector3(0,1.48,.48)));
+const forward=new THREE.Vector3(Math.sin(yaw),Math.sin(lookPitch),Math.cos(yaw)).normalize();
+targetDesired.copy(cameraDesired).add(forward.multiplyScalar(12));
+camera.position.lerp(cameraDesired,1-Math.exp(-12*dt));
+cameraTarget.lerp(targetDesired,1-Math.exp(-12*dt));camera.lookAt(cameraTarget)}
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);drive(dt);phaseTime+=dt;if(phaseTime>(phase===1?2:6)){phaseTime=0;phase=(phase+1)%3}bulbs.forEach((b,i)=>b.material.opacity=i===phase?1:.2);people.forEach((p,i)=>{p.userData.t+=dt*(.8+i*.08);p.position.x=p.userData.base+Math.sin(p.userData.t)*.45;p.rotation.y=Math.sin(p.userData.t)>0?Math.PI/2:-Math.PI/2});clouds.forEach((c,i)=>{c.position.x+=dt*(.15+i*.025);if(c.position.x>55)c.position.x=-55});if(!driving)controls.update();renderer.render(scene,camera)}
 renderList();animate();window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});setTimeout(()=>document.getElementById('loading-screen').classList.add('done'),900);
